@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ABV Calculator (°Oechsle)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    .card {
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+      width: 320px;
+    }
+
+    h1 {
+      margin-top: 0;
+      font-size: 20px;
+      text-align: center;
+    }
+
+    label {
+      display: block;
+      margin-top: 15px;
+      font-weight: bold;
+    }
+
+    input {
+      width: 100%;
+      padding: 8px;
+      margin-top: 5px;
+      font-size: 16px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    .result {
+      margin-top: 25px;
+      font-size: 22px;
+      font-weight: bold;
+      text-align: center;
+      color: #2c7a2c;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>ABV Calculator (°Oechsle)</h1>
+
+    <label for="og">Original Extract (°Oe)</label>
+    <input type="number" id="og" step="0.1" placeholder="e.g. 72">
+
+    <label for="fg">Final Extract (°Oe)</label>
+    <input type="number" id="fg" step="0.1" placeholder="e.g. 18">
+
+    <div class="result">
+      ABV: <span id="abv">0.00</span> %
+    </div>
+  </div>
+
+  <script>
+
+
+
+
+function abvFromOechsle(oeOriginal, oeFinal) {
+
+  if (isNaN(oeOriginal) || isNaN(oeFinal)) return 0;
+
+  // 1) Convert Oechsle → Specific Gravity
+  const sgOriginal = 1 + (oeOriginal / 1000);
+  const sgFinal = 1 + (oeFinal / 1000);
+
+  // 2) Convert SG → Plato (ASBC cubic polynomial, very accurate)
+  function sgToPlato(sg) {
+    return (
+      -616.868 +
+      1111.14 * sg -
+      630.272 * Math.pow(sg, 2) +
+      135.997 * Math.pow(sg, 3)
+    );
+  }
+
+  const pOriginal = sgToPlato(sgOriginal);
+  const pFinal = sgToPlato(sgFinal);
+
+  // 3) Real Extract (Cutaia, Reid, Speers)
+  const realExtract = 0.1808 * pOriginal + 0.8192 * pFinal;
+
+  // 4) Alcohol by weight (ABW)
+  const abw =
+    (pOriginal - realExtract) /
+    (2.0665 - 0.010665 * pOriginal);
+
+  // 5) Convert ABW → ABV
+  const abv = abw * (sgFinal / 0.79);
+
+  return abv;
+}
+
+
+
+
+
+const ogInput = document.getElementById("og");
+const fgInput = document.getElementById("fg");
+const abvOutput = document.getElementById("abv");
+
+function updateABV() {
+  const og = parseFloat(ogInput.value);
+  const fg = parseFloat(fgInput.value);
+
+  if (!isNaN(og) && !isNaN(fg) && og > fg) {
+    const abv = abvFromOechsle(og, fg);
+    abvOutput.textContent = abv.toFixed(2);
+  } else {
+    abvOutput.textContent = "0.00";
+  }
+}
+
+ogInput.addEventListener("input", updateABV);
+fgInput.addEventListener("input", updateABV);
+
+
+
+  </script>
+
+</body>
+</html>
